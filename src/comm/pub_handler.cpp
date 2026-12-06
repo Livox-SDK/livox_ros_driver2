@@ -139,7 +139,9 @@ void PubHandler::OnLivoxLidarPointCloudCallback(uint32_t handle, const uint8_t d
   }
   packet.data_type = data->data_type;
   packet.point_num = data->dot_num;
-  packet.point_interval = data->time_interval * 100 / data->dot_num;  //ns
+  // time_interval (unit 0.1 us) is the time of the last point minus the time of the first point,
+  // and the dot_num points are equally spaced, so they are dot_num - 1 intervals apart.
+  packet.point_interval = data->dot_num > 1 ? data->time_interval * 100 / (data->dot_num - 1) : 0;  //ns
   packet.time_stamp = GetEthPacketTimestamp(data->time_type,
                                             data->timestamp, sizeof(data->timestamp));
   uint32_t length = data->length - sizeof(LivoxLidarEthernetPacket) + 1;
