@@ -24,6 +24,8 @@
   "lidar_configs" : [
     {
       "ip" : "192.168.1.12",
+      "lidar_frame_id" : "livox_lidar_frame",
+      "imu_frame_id" : "livox_imu_frame",
       "pcl_data_type" : 1,
       "pattern_mode" : 0,
       "extrinsic_parameter" : {

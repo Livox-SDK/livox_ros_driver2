@@ -24,11 +24,34 @@
 
 #include "parse_livox_lidar_cfg.h"
 #include <iostream>
+#include <memory>
+#include <stdexcept>
 
 namespace livox_ros {
+namespace {
+
+std::string ReadFrameId(const rapidjson::Value &config, const char *key,
+                        const std::string &default_frame, const std::string &path) {
+  if (!config.HasMember(key)) {
+    return default_frame;
+  }
+  const auto &value = config[key];
+  if (value.IsString()) {
+    std::string frame(value.GetString(), value.GetStringLength());
+    if (frame.find_first_not_of(" \t\n\r\f\v") != std::string::npos) {
+      return frame;
+    }
+  }
+  throw std::invalid_argument(path + ": LiDAR " + config["ip"].GetString() +
+                              ": " + key + " must be a non-empty string with a non-whitespace character");
+}
+
+}  // namespace
+
 
 bool LivoxLidarConfigParser::Parse(std::vector<UserLivoxLidarConfig> &lidar_configs) {
-  FILE* raw_file = std::fopen(path_.c_str(), "rb");
+  const auto close_file = [](FILE* file) { std::fclose(file); };
+  std::unique_ptr<FILE, decltype(close_file)> raw_file(std::fopen(path_.c_str(), "rb"), close_file);
   if (!raw_file) {
     std::cout << "failed to open config file: " << path_ << std::endl;
     return false;
@@ -36,7 +59,7 @@ bool LivoxLidarConfigParser::Parse(std::vector<UserLivoxLidarConfig> &lidar_conf
 
   lidar_configs.clear();
   char read_buffer[kMaxBufferSize];
-  rapidjson::FileReadStream config_file(raw_file, read_buffer, sizeof(read_buffer));
+  rapidjson::FileReadStream config_file(raw_file.get(), read_buffer, sizeof(read_buffer));
   rapidjson::Document doc;
 
   do {
@@ -50,14 +73,14 @@ bool LivoxLidarConfigParser::Parse(std::vector<UserLivoxLidarConfig> &lidar_conf
       std::cout << "there is no user-defined config" << std::endl;
       break;
     }
-    if (!ParseUserConfigs(doc, lidar_configs)) {
+    std::vector<UserLivoxLidarConfig> parsed_configs;
+    if (!ParseUserConfigs(doc, parsed_configs)) {
       std::cout << "failed to parse basic configs" << std::endl;
       break;
     }
+    lidar_configs.swap(parsed_configs);
     return true;
   } while (false);
-
-  std::fclose(raw_file);
   return false;
 }
 
@@ -71,7 +94,11 @@ bool LivoxLidarConfigParser::ParseUserConfigs(const rapidjson::Document &doc,
     UserLivoxLidarConfig user_config;
 
     // parse user configs
-    user_config.handle = IpStringToNum(std::string(config["ip"].GetString()));
+    const std::string ip = config["ip"].GetString();
+    user_config.handle = IpStringToNum(ip);
+    const std::string frame_suffix = ReplacePeriodByUnderline(IpNumToString(user_config.handle)) + "_frame";
+    user_config.lidar_frame_id = ReadFrameId(config, "lidar_frame_id", "livox_lidar_" + frame_suffix, path_);
+    user_config.imu_frame_id = ReadFrameId(config, "imu_frame_id", "livox_imu_" + frame_suffix, path_);
     if (!config.HasMember("pcl_data_type")) {
       user_config.pcl_data_type = -1;
     } else {
