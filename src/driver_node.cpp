@@ -32,10 +32,16 @@ DriverNode& DriverNode::GetNode() noexcept {
 }
 
 DriverNode::~DriverNode() {
-  lddc_ptr_->lds_->RequestExit();
+  if (lddc_ptr_ && lddc_ptr_->lds_) {
+    lddc_ptr_->lds_->RequestExit();
+  }
   exit_signal_.set_value();
-  pointclouddata_poll_thread_->join();
-  imudata_poll_thread_->join();
+  if (pointclouddata_poll_thread_) {
+    pointclouddata_poll_thread_->join();
+  }
+  if (imudata_poll_thread_) {
+    imudata_poll_thread_->join();
+  }
 }
 
 } // namespace livox_ros

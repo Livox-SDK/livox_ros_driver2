@@ -26,7 +26,9 @@
 #include <chrono>
 #include <vector>
 #include <csignal>
+#include <cstdlib>
 #include <thread>
+#include <stdexcept>
 
 #include "include/livox_ros_driver2.h"
 #include "include/ros_headers.h"
@@ -94,10 +96,15 @@ int main(int argc, char **argv) {
     LdsLidar *read_lidar = LdsLidar::GetInstance(publish_freq);
     livox_node.lddc_ptr_->RegisterLds(static_cast<Lds *>(read_lidar));
 
-    if ((read_lidar->InitLdsLidar(user_config_path))) {
-      DRIVER_INFO(livox_node, "Init lds lidar successfully!");
-    } else {
-      DRIVER_ERROR(livox_node, "Init lds lidar failed!");
+    try {
+      if (read_lidar->InitLdsLidar(user_config_path)) {
+        DRIVER_INFO(livox_node, "Init lds lidar successfully!");
+      } else {
+        DRIVER_ERROR(livox_node, "Init lds lidar failed!");
+      }
+    } catch (const std::invalid_argument& error) {
+      DRIVER_ERROR(livox_node, "%s", error.what());
+      return EXIT_FAILURE;
     }
   } else {
     DRIVER_ERROR(livox_node, "Invalid data src (%d), please check the launch file", data_src);

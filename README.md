@@ -205,7 +205,7 @@ uint8   line            # laser number in lidar
 
 ### Per-device message frames
 
-Each entry in `lidar_configs` can set `lidar_frame_id` for point cloud messages and `imu_frame_id` for IMU messages. Both fields are optional non-empty strings. When a field is omitted, the driver generates its value from the device IP, replacing periods with underscores. For `192.168.1.12`, the defaults are `livox_lidar_192_168_1_12_frame` and `livox_imu_192_168_1_12_frame`.
+Each entry in `lidar_configs` can set `lidar_frame_id` for point cloud messages and `imu_frame_id` for IMU messages. Both fields are optional strings. If provided, they must contain at least one non-whitespace character and are used as written. An empty, whitespace-only, or non-string value prevents startup. When a field is omitted, the driver generates its value from the device IP in dotted decimal notation, replacing periods with underscores. For `192.168.1.12`, the defaults are `livox_lidar_192_168_1_12_frame` and `livox_imu_192_168_1_12_frame`.
 
 Set `lidar_frame_id` to the frame in which the published points are expressed, including any transformation applied through `extrinsic_parameter`. Set `imu_frame_id` to the physical IMU frame. The driver labels the messages and leaves the IMU measurement axes unchanged. Define the transforms between these frames in your robot description or TF configuration.
 
