@@ -26,6 +26,24 @@
 #include <iostream>
 
 namespace livox_ros {
+namespace {
+
+bool ParseFrameId(const rapidjson::Value &config, const char *key, std::string &frame_id) {
+  if (!config.HasMember(key)) {
+    return true;
+  }
+  const auto &value = config[key];
+  if (!value.IsString() || value.GetStringLength() == 0) {
+    std::cout << key << " must be a non-empty string for LiDAR " << config["ip"].GetString()
+              << std::endl;
+    return false;
+  }
+  frame_id.assign(value.GetString(), value.GetStringLength());
+  return true;
+}
+
+}  // namespace
+
 
 bool LivoxLidarConfigParser::Parse(std::vector<UserLivoxLidarConfig> &lidar_configs) {
   FILE* raw_file = std::fopen(path_.c_str(), "rb");
@@ -65,13 +83,21 @@ bool LivoxLidarConfigParser::ParseUserConfigs(const rapidjson::Document &doc,
                                               std::vector<UserLivoxLidarConfig> &user_configs) {
   const rapidjson::Value &lidar_configs = doc["lidar_configs"];
   for (auto &config : lidar_configs.GetArray()) {
-    if (!config.HasMember("ip")) {
+    if (!config.HasMember("ip") || !config["ip"].IsString()) {
       continue;
     }
     UserLivoxLidarConfig user_config;
 
     // parse user configs
-    user_config.handle = IpStringToNum(std::string(config["ip"].GetString()));
+    const std::string ip = config["ip"].GetString();
+    user_config.handle = IpStringToNum(ip);
+    const std::string frame_suffix = ReplacePeriodByUnderline(ip) + "_frame";
+    user_config.lidar_frame_id = "livox_lidar_" + frame_suffix;
+    user_config.imu_frame_id = "livox_imu_" + frame_suffix;
+    if (!ParseFrameId(config, "lidar_frame_id", user_config.lidar_frame_id) ||
+        !ParseFrameId(config, "imu_frame_id", user_config.imu_frame_id)) {
+      return false;
+    }
     if (!config.HasMember("pcl_data_type")) {
       user_config.pcl_data_type = -1;
     } else {

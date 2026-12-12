@@ -88,7 +88,7 @@ Visualization Manager:
   Global Options:
     Background Color: 48; 48; 48
     Default Light: true
-    Fixed Frame: livox_frame
+    Fixed Frame: livox_lidar_frame
     Frame Rate: 40
   Name: root
   Tools:
